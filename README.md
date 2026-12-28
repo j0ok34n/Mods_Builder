@@ -86,8 +86,8 @@ eight mod toggles. Only Virtual A/B devices are supported; the build stops as
 soon as the partitions come out if the ROM is anything else.
 
 It does not share `_build.yml` with the two above. That builder is a different
-repository, driven by `ENABLE_*` environment variables rather than command-line
-flags, and its output is a folder rather than a ZIP.
+repository, run through `start.sh --install-deps` with the toggles passed as
+`ENABLE_*` environment variables, and its output is a folder rather than a ZIP.
 
 The OTA keeps the file name the vendor gave it, because the builder reads the
 device codename and region out of it. `youtube_morphe_url` pins a specific

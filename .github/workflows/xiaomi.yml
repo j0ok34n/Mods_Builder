@@ -2,8 +2,8 @@
 # flash folder, and uploads it to Google Drive.
 #
 # It does not share _build.yml with the OPlus workflows: that builder is a
-# different repository, takes command-line flags rather than ENABLE_* variables,
-# and produces a recovery ZIP rather than a folder of fastboot images.
+# different repository with its own flags, and it produces a recovery ZIP rather
+# than a folder of fastboot images.
 name: Xiaomi 8E5 Global Mods Builder
 
 on:
@@ -69,22 +69,26 @@ jobs:
     timeout-minutes: 360
 
     steps:
-      # apt runs before the disk is carved up. maximize-build-space leaves the
-      # root filesystem with only root-reserve-mb free, and an apt-get update
-      # afterwards can run it out of space.
-      - name: Install build dependencies
+      # Only what the workflow itself uses. The builder installs its own
+      # dependencies through start.sh --install-deps.
+      - name: Install workflow tools
         shell: bash
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
-            aapt aria2 bc openjdk-21-jre-headless p7zip-full python3 \
-            python3-cryptography rclone unzip xmlstarlet zip zipalign
+            aria2 python3 rclone zip
 
+      # start.sh --install-deps runs apt after the disk is carved up, so the root
+      # filesystem has to keep room for it. /mnt can be on that same filesystem,
+      # and then temp-reserve-mb is what decides how much really stays free.
+      # root-reserve-mb has to be the larger one: equal values would leave
+      # nothing for the second volume, and creating an empty one fails.
       - name: Maximize build space
         uses: easimon/maximize-build-space@c28619d8999a147d5e09c1199f84ff6af6ad5794
         with:
           swap-size-mb: 1024
-          root-reserve-mb: 4096
+          root-reserve-mb: 10240
+          temp-reserve-mb: 8192
           remove-dotnet: "true"
           remove-android: "true"
           remove-haskell: "true"
@@ -161,20 +165,17 @@ jobs:
           ENABLE_BYRON_THERMAL: ${{ inputs.enable_byron_thermal }}
           ENABLE_SOCIAL_POWER: ${{ inputs.enable_social_power }}
         run: |
-          # Dependencies are installed above, the output stays a folder so this
-          # workflow can zip it itself, and the workspace is left alone because
-          # the runner is thrown away anyway.
-          export INSTALL_DEPS=false
-          export ARCHIVE_OUTPUTS=false
-          export CLEAN_WORKSPACE=false
-          export DRIVE_OUTPUT_DIR="$GITHUB_WORKSPACE/build-output"
+          # start.sh reads the ENABLE_* toggles above and leaves the output as a
+          # folder, so this workflow can zip it itself.
           export COLAB_RUN_ID="github-${GITHUB_RUN_ID}"
-          export ROM_URL="$(cat "$GITHUB_WORKSPACE/rom-path")"
 
-          mkdir -p "$DRIVE_OUTPUT_DIR"
+          args=(--install-deps
+            --url "$(cat "$GITHUB_WORKSPACE/rom-path")"
+            --output "$GITHUB_WORKSPACE/build-output")
+          [[ -z "$YOUTUBE_MORPHE_URL" ]] || args+=(--youtube-morphe-url "$YOUTUBE_MORPHE_URL")
 
           set +e
-          bash colab/colab_run.sh 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          bash start.sh "${args[@]}" 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
           build_status=${PIPESTATUS[0]}
           set -e
           exit "$build_status"
