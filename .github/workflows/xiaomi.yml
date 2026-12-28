@@ -166,10 +166,11 @@ jobs:
           ENABLE_SOCIAL_POWER: ${{ inputs.enable_social_power }}
         run: |
           # start.sh reads the ENABLE_* toggles above and leaves the output as a
-          # folder, so this workflow can zip it itself.
+          # folder, so this workflow can zip it itself. The runner is thrown away
+          # afterwards, so a stock cache would only cost 12 GB of disk.
           export COLAB_RUN_ID="github-${GITHUB_RUN_ID}"
 
-          args=(--install-deps
+          args=(--install-deps --no-stock-cache
             --url "$(cat "$GITHUB_WORKSPACE/rom-path")"
             --output "$GITHUB_WORKSPACE/build-output")
           [[ -z "$YOUTUBE_MORPHE_URL" ]] || args+=(--youtube-morphe-url "$YOUTUBE_MORPHE_URL")
