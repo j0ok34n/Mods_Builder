@@ -224,6 +224,7 @@ jobs:
           exit "$build_status"
 
       - name: Upload output to Google Drive
+        id: upload
         shell: bash
         env:
           RCLONE_CONFIG_BASE64: ${{ secrets.RCLONE_CONFIG_BASE64 }}
@@ -269,13 +270,10 @@ jobs:
 
           destination="${GDRIVE_DESTINATION%/}/$device"
           output_sha256="$(sha256sum "$output" | awk '{print $1}')"
-          # A Drive upload is one sequential stream, so throughput is capped by
-          # the chunk size divided by the round trip to Google. rclone defaults to
-          # 8M chunks; 256M cuts the number of round trips by 32 and costs 256M of
-          # the runner's RAM for the single transfer this step runs.
-          # Space out Drive requests and wait before restarting a failed upload.
+          # A 13 GiB ROM needs about 14 chunk requests instead of 53 at 256 MiB.
+          # rclone buffers one chunk in memory for this single transfer.
           rclone --config "$config" copyto --progress \
-            --drive-chunk-size 256M \
+            --drive-chunk-size 1G \
             --drive-pacer-min-sleep 1s \
             --drive-pacer-burst 1 \
             --retries 3 \
@@ -325,6 +323,7 @@ jobs:
         if: ${{ failure() }}
         shell: bash
         env:
+          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
           BUILD_MODE: ${{ inputs.build_mode }}
           ACE6T_OTA_URL: ${{ inputs.ace6t_ota_url }}
           MY_PRELOAD_URL: ${{ inputs.my_preload_url }}
@@ -359,7 +358,11 @@ jobs:
               "OPPO Find X9 Ultra") abl_version=16.0.6 ;;
               "OnePlus 15R") abl_version=16.0.1 ;;
             esac
-            [[ -z "$last_error" ]] || reason="$last_error"
+            if [[ "$UPLOAD_OUTCOME" == failure ]]; then
+              reason="Recovery ZIP built successfully. Check the Upload output to Google Drive step for the error."
+            elif [[ -n "$last_error" ]]; then
+              reason="$last_error"
+            fi
             [[ -z "$arb_warning" ]] || reason="$arb_warning; $reason"
 
             # The two inputs whose absence the builder can only report at runtime.
