@@ -273,9 +273,13 @@ jobs:
           # the chunk size divided by the round trip to Google. rclone defaults to
           # 8M chunks; 256M cuts the number of round trips by 32 and costs 256M of
           # the runner's RAM for the single transfer this step runs.
+          # Space out Drive requests and wait before restarting a failed upload.
           rclone --config "$config" copyto --progress \
             --drive-chunk-size 256M \
-            --drive-pacer-min-sleep 10ms \
+            --drive-pacer-min-sleep 1s \
+            --drive-pacer-burst 1 \
+            --retries 3 \
+            --retries-sleep 60s \
             "$output" "$destination/$filename"
 
           file_id="$(rclone --config "$config" lsjson \
