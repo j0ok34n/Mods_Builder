@@ -270,12 +270,11 @@ jobs:
 
           destination="${GDRIVE_DESTINATION%/}/$device"
           output_sha256="$(sha256sum "$output" | awk '{print $1}')"
-          # A 13 GiB ROM needs about 14 chunk requests instead of 53 at 256 MiB.
-          # rclone buffers one chunk in memory for this single transfer.
+          # Google answers chunked uploads of large files from hosted runners with an
+          # HTML 429 that rclone does not retry per chunk, so every attempt restarts
+          # from zero. A cutoff above any ROM size sends the file in one request.
           rclone --config "$config" copyto --progress \
-            --drive-chunk-size 1G \
-            --drive-pacer-min-sleep 1s \
-            --drive-pacer-burst 1 \
+            --drive-upload-cutoff 1000T \
             --retries 3 \
             --retries-sleep 60s \
             "$output" "$destination/$filename"
