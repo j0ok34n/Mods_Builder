@@ -73,6 +73,11 @@ on:
         required: true
         type: boolean
         default: true
+      enable_airdrop:
+        description: Quick Share with AirDrop devices - myron, pudding, nezha
+        required: true
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -182,6 +187,7 @@ jobs:
           ENABLE_BYRON_THERMAL: ${{ inputs.enable_byron_thermal }}
           ENABLE_SOCIAL_POWER: ${{ inputs.enable_social_power }}
           ENABLE_LEICA_MYRON: ${{ inputs.enable_leica_myron }}
+          ENABLE_AIRDROP: ${{ inputs.enable_airdrop }}
         run: |
           # start.sh reads the ENABLE_* toggles above and leaves the output as a
           # folder, so this workflow can zip it itself. The runner is thrown away
@@ -237,6 +243,7 @@ jobs:
           ENABLE_BYRON_THERMAL: ${{ inputs.enable_byron_thermal }}
           ENABLE_SOCIAL_POWER: ${{ inputs.enable_social_power }}
           ENABLE_LEICA_MYRON: ${{ inputs.enable_leica_myron }}
+          ENABLE_AIRDROP: ${{ inputs.enable_airdrop }}
         run: |
           config="$RUNNER_TEMP/rclone.conf"
           printf '%s' "$RCLONE_CONFIG_BASE64" | base64 --decode > "$config"
@@ -295,6 +302,7 @@ jobs:
             [[ "$ENABLE_SOCIAL_POWER" == true ]] && echo "  - Social power profile"
             # The builder turns this one off by itself on any other device.
             [[ "$ENABLE_LEICA_MYRON" == true && "${codename,,}" == myron* ]] && echo "  - Leica camera and gallery editor"
+            [[ "$ENABLE_AIRDROP" == true && "${codename,,}" =~ ^(myron|pudding|nezha) ]] && echo "  - Quick Share with AirDrop devices"
             echo "  - AVB fstab patch"
             echo "  - MIUI memory extension off"
             echo "  - Volume alert bypass"
