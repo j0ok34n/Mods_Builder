@@ -43,6 +43,16 @@ on:
         required: true
         type: boolean
         default: true
+      enable_dev_status_spoof:
+        description: Hide developer options and USB debugging from apps
+        required: true
+        type: boolean
+        default: true
+      enable_skip_72h_pin_check:
+        description: Skip the 72-hour screen lock PIN check
+        required: true
+        type: boolean
+        default: true
       enable_efisp_fake_lock:
         description: EFISP fake lock - myron, pudding and nezha only
         required: true
@@ -55,6 +65,11 @@ on:
         default: true
       enable_social_power:
         description: Dynamic power profile for social and video apps
+        required: true
+        type: boolean
+        default: true
+      enable_leica_myron:
+        description: Leica camera and gallery editor - myron only
         required: true
         type: boolean
         default: true
@@ -161,9 +176,12 @@ jobs:
           ENABLE_YOUTUBE_MORPHE: ${{ inputs.enable_youtube_morphe }}
           ENABLE_GOOGLE_PHOTOS_SPOOF: ${{ inputs.enable_google_photos_spoof }}
           ENABLE_SECURE_FLAG_BYPASS: ${{ inputs.enable_secure_flag_bypass }}
+          ENABLE_DEV_STATUS_SPOOF: ${{ inputs.enable_dev_status_spoof }}
+          ENABLE_SKIP_72H_PIN_CHECK: ${{ inputs.enable_skip_72h_pin_check }}
           ENABLE_EFISP_FAKE_LOCK: ${{ inputs.enable_efisp_fake_lock }}
           ENABLE_BYRON_THERMAL: ${{ inputs.enable_byron_thermal }}
           ENABLE_SOCIAL_POWER: ${{ inputs.enable_social_power }}
+          ENABLE_LEICA_MYRON: ${{ inputs.enable_leica_myron }}
         run: |
           # start.sh reads the ENABLE_* toggles above and leaves the output as a
           # folder, so this workflow can zip it itself. The runner is thrown away
@@ -213,9 +231,12 @@ jobs:
           ENABLE_YOUTUBE_MORPHE: ${{ inputs.enable_youtube_morphe }}
           ENABLE_GOOGLE_PHOTOS_SPOOF: ${{ inputs.enable_google_photos_spoof }}
           ENABLE_SECURE_FLAG_BYPASS: ${{ inputs.enable_secure_flag_bypass }}
+          ENABLE_DEV_STATUS_SPOOF: ${{ inputs.enable_dev_status_spoof }}
+          ENABLE_SKIP_72H_PIN_CHECK: ${{ inputs.enable_skip_72h_pin_check }}
           ENABLE_EFISP_FAKE_LOCK: ${{ inputs.enable_efisp_fake_lock }}
           ENABLE_BYRON_THERMAL: ${{ inputs.enable_byron_thermal }}
           ENABLE_SOCIAL_POWER: ${{ inputs.enable_social_power }}
+          ENABLE_LEICA_MYRON: ${{ inputs.enable_leica_myron }}
         run: |
           config="$RUNNER_TEMP/rclone.conf"
           printf '%s' "$RCLONE_CONFIG_BASE64" | base64 --decode > "$config"
@@ -267,9 +288,13 @@ jobs:
             [[ "$ENABLE_YOUTUBE_MORPHE" == true ]] && echo "  - YouTube Morphe"
             [[ "$ENABLE_GOOGLE_PHOTOS_SPOOF" == true ]] && echo "  - GGPhotosUnlimited"
             [[ "$ENABLE_SECURE_FLAG_BYPASS" == true ]] && echo "  - DisableFlagSecure"
+            [[ "$ENABLE_DEV_STATUS_SPOOF" == true ]] && echo "  - DevStatusSpoof"
+            [[ "$ENABLE_SKIP_72H_PIN_CHECK" == true ]] && echo "  - Skip 72-hour PIN check"
             [[ "$ENABLE_EFISP_FAKE_LOCK" == true ]] && echo "  - EFISP fake lock"
             [[ "$ENABLE_BYRON_THERMAL" == true ]] && echo "  - Byron thermal"
             [[ "$ENABLE_SOCIAL_POWER" == true ]] && echo "  - Social power profile"
+            # The builder turns this one off by itself on any other device.
+            [[ "$ENABLE_LEICA_MYRON" == true && "${codename,,}" == myron* ]] && echo "  - Leica camera and gallery editor"
             echo "  - AVB fstab patch"
             echo "  - MIUI memory extension off"
             echo "  - Volume alert bypass"

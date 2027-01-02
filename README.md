@@ -82,7 +82,7 @@ all mod inputs and use `--stock-build`.
 ## Xiaomi
 
 **Xiaomi 8E5 Global Mods Builder** takes a Xiaomi Global/EEA full OTA ZIP and
-eight mod toggles. Only Virtual A/B devices are supported; the build stops as
+eleven mod toggles. Only Virtual A/B devices are supported; the build stops as
 soon as the partitions come out if the ROM is anything else.
 
 It does not share `_build.yml` with the two above. That builder is a different
@@ -92,6 +92,11 @@ repository, run through `start.sh --install-deps --no-stock-cache` with the togg
 The OTA keeps the file name the vendor gave it, because the builder reads the
 device codename and region out of it. `youtube_morphe_url` pins a specific
 YouTube Morphe module ZIP; blank picks the latest.
+
+`enable_leica_myron` covers both the Leica camera and the gallery editor. The
+builder skips it on any device other than `myron`. Nothing is cached between
+runs, so a myron build with it on downloads another 7-8 GB from Xiaomi's CDN;
+turn it off for a faster build.
 
 Output is one ZIP per build in `<GDRIVE_DESTINATION>/Xiaomi_<codename>/`,
 holding `super.img`, the firmware images, and the fastboot install scripts for
